@@ -52,9 +52,7 @@ Each comment is printed on its own line as `<file_path>:<line_no>:<comment text>
 
 
 ## Mime Type
-Comment scanner uses python-magic module under the hood to find the mime type of a file and it works for most cases.
-
-If python-magic is not installed, or if it reports an unsupported MIME type (Go files, for example, are detected as `text/plain`), the MIME type is deduced from the file extension.
+Comment scanner deduces the mime type of a file from its extension when it is known (`.c`, `.h`, `.cpp`, `.cs`, `.java`, `.js`, `.py`, `.go`, `.swift`, ...). Otherwise it uses the python-magic module, which works for most cases.
 
 But the user can describe the mime type of the string or file by using `mime` parameter. For supported mime-types, refer to the supported programming laguage section.
 

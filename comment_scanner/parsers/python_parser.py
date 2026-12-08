@@ -26,15 +26,23 @@ def extract_comments(code):
       the previous token to the string is the '=' operator and not a line-break or an
       indentation. That way, only triple-quoted strings preceded by a line-break, an
       indentation, or no token, will be considered intended as comments.
+      String prefixes (r, b, u, f) are allowed, e.g. r\"\"\"raw docstring\"\"\".
 
     Args:
     code: String containing code to extract comments from.
     Returns:
     Python list of common.Comment in the order that they appear in the code.
     Raises:
-    tokenize.TokenError
+    common.TokenizeError: Raised if the code cannot be tokenized (e.g. unterminated
+    string or inconsistent indentation).
     """
+    try:
+        return _extract_comments(code)
+    except (tokenize.TokenError, SyntaxError) as e:
+        raise common.TokenizeError(str(e)) from e
 
+
+def _extract_comments(code):
     triplequotes = ['"""', "'''"]
     multicommprevnums = [
         tokenize.ENCODING, tokenize.NEWLINE, tokenize.NL, tokenize.INDENT,
@@ -55,6 +63,8 @@ def extract_comments(code):
 
         # multi-lined comment
         if toknum is tokenize.STRING:
+            # Removes the string prefix (r, b, u, f), if any.
+            tokstring = tokstring.lstrip('rRbBuUfF')
             if tokstring[:3] in triplequotes and tokstring[-3:] in triplequotes:
                 if (not prevtoknum) or prevtoknum in multicommprevnums:
                     # remove the leading and preceding triple quotes (""" or ''').

@@ -37,6 +37,10 @@ class JsParserTest(unittest.TestCase):
                 'if (x) return /\\/\\//.test(y) // two')
         self.assertEqual(extract(code), [(' one', 1, False), (' two', 2, False)])
 
+    def test_division_after_increment(self):
+        code = 'let a = b++ / 2, c = d-- / 2; // one'
+        self.assertEqual(extract(code), [(' one', 1, False)])
+
     def test_division(self):
         code = 'let a = b / c; let d = (e) / f / g; // one'
         self.assertEqual(extract(code), [(' one', 1, False)])

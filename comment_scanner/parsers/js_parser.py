@@ -79,6 +79,10 @@ class _Scanner():
                 self.regex_allowed = code[start:self.pos] in REGEX_KEYWORDS
             elif char.isspace():
                 self.advance()
+            elif char in ('+', '-') and code.startswith(char * 2, self.pos):
+                # Increment/decrement, e.g. 'a++ / 2' is a division.
+                self.advance(2)
+                self.regex_allowed = False
             else:
                 self.advance()
                 if in_substitution and char == '{':
