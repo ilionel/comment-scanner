@@ -14,6 +14,10 @@ class UnterminatedCommentError(Error):
     """Raised if an unterminated multi line comment is encountered"""
 
 
+class TokenizeError(Error):
+    """Raised if the code cannot be tokenized"""
+
+
 class Comment():
     """Represents comments found in source files"""
 

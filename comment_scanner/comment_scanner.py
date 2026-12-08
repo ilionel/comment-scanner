@@ -22,12 +22,13 @@ MIME_MAP = {
     'text/x-java': c_parser,  # Java
     'text/x-javascript': js_parser,  # javascript
     'text/x-python': python_parser,  # python/python3
+    'text/x-script.python': python_parser,  # python script with a shebang
     'text/x-go': c_parser,  # GoLang
     'text/x-swift': swift_parser,  # Swift
 }
 
-# Used when python-magic is unavailable or reports an unsupported MIME type
-# (e.g. Go files are detected as text/plain).
+# Takes precedence over python-magic, which misdetects some languages
+# (e.g. Javascript as text/x-c++, Go as text/plain).
 EXTENSION_MAP = {
     '.c': 'text/x-c',
     '.h': 'text/x-c',
@@ -56,6 +57,10 @@ class ParseError(Error):
     """Raised when a parser issue is encountered."""
 
 
+class EncodingError(Error):
+    """Raised when a file is not UTF-8 encoded."""
+
+
 def fetch_from_file(filename: str, mime: Optional[str] = None) -> List[common.Comment]:
     """Extracts and returns the comments from the given file.
 
@@ -68,18 +73,22 @@ def fetch_from_file(filename: str, mime: Optional[str] = None) -> List[common.Co
       Python list of parsers.common.Comment in the order that they appear in the file.
     Raises:
       UnsupportedError: If filename is of an unsupported MIME type.
+      EncodingError: If filename is not UTF-8 encoded.
+      ParseError: If the code cannot be parsed.
     """
     if not mime:
         mime = EXTENSION_MAP.get(os.path.splitext(filename)[1].lower())
-        if has_magic:
-            detected = _decode(magic.from_file(filename, mime=True))
-            if detected in MIME_MAP or not mime:
-                mime = detected
-        elif not mime:
+    if not mime:
+        if not has_magic:
             raise ImportError('python-magic was not imported')
+        mime = _decode(magic.from_file(filename, mime=True))
 
     with open(filename, 'r', encoding='utf-8') as code:
-        return _extract(code.read(), mime)
+        try:
+            content = code.read()
+        except UnicodeDecodeError as e:
+            raise EncodingError(f'{filename} is not UTF-8 encoded') from e
+    return _extract(content, mime)
 
 
 def fetch_from_str(code: str, mime: Optional[str] = None
@@ -93,6 +102,7 @@ def fetch_from_str(code: str, mime: Optional[str] = None
       Python list of parsers.common.Comment in the order that they appear in the code
     Raises:
       UnsupportedError: If code is of an unsupported MIME type.
+      ParseError: If the code cannot be parsed.
     """
     if not mime:
         if not has_magic:
@@ -113,7 +123,7 @@ def _extract(code: str, mime: str) -> List[common.Comment]:
     try:
         return MIME_MAP[mime].extract_comments(code)
     except common.Error as e:
-        raise ParseError() from e
+        raise ParseError(str(e) or type(e).__name__) from e
 
 
 def main():
